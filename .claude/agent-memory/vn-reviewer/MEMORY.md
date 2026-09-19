@@ -1,0 +1,2 @@
+- [Windows shellQuote bugs](windows-shellquote-bugs.md) — proven quote-breakout injection, newline truncation, %VAR% leak in scripts/*-ask.js Windows shim
+- [Deploy wrapper restructure](vn-squad-deploy-wrapper.md) — scripts/deploy-vn-squad.sh now execs claude-vnsq/scripts/deploy-vn-squad.sh; verified correct, but running it has real global-install side effects
