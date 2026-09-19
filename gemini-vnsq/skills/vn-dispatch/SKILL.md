@@ -53,6 +53,24 @@ isolated context and git worktree.
 
 ---
 
+## Job state tracking (optional — requires vnsq-mcp)
+
+If `vnsq_job_start` is available as an MCP tool:
+
+1. **Before** each task shell command, call:
+   ```
+   vnsq_job_start(job_id="<id>", workspace="<repo-basename>", agent="gemini|claude|codex",
+                  prompt="<task>", stdout_file="/tmp/vnsq-<id>.stdout.json",
+                  stderr_file="/tmp/vnsq-<id>.stderr.log")
+   ```
+2. **After** reading the `.exit` file, call:
+   ```
+   vnsq_job_complete(job_id="<id>", exit_code=<N>, summary="<agent output>")
+   ```
+3. Run `/vn-status` to render the job board.
+
+---
+
 ## Task prompt template
 
 Each agent receives an isolated context. Embed everything it needs:

@@ -45,6 +45,14 @@ The dispatcher will:
 - write `/tmp/vnsq-<id>.stdout.json`, `/tmp/vnsq-<id>.stderr.log`, and `/tmp/vnsq-<id>.exit`
 - return a JSON summary with per-task exit codes
 
+## Job state tracking (optional — requires vnsq-mcp)
+
+If `vnsq_job_start` is available as an MCP tool, call it for each task before running
+`vn-dispatch.js`, and call `vnsq_job_complete` for each task after reading its `.exit` file.
+Run `vn-status` to render the job board.
+
+---
+
 If you want to clean up worktrees after inspection, use:
 
 ```bash
