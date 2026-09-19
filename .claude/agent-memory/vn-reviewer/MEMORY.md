@@ -1,0 +1,2 @@
+- [Windows shellQuote bugs](windows-shellquote-bugs.md) — rejected shell:true+shellQuote attempt (3 Criticals) vs accepted resolveCli() shim-parsing fix (commit 1460260, APPROVEd with Important gaps)
+- [Deploy wrapper restructure](vn-squad-deploy-wrapper.md) — scripts/deploy-vn-squad.sh now execs claude-vnsq/scripts/deploy-vn-squad.sh; verified correct, but running it has real global-install side effects
