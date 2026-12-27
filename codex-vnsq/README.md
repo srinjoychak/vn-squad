@@ -57,11 +57,12 @@ Three specialized worker scripts handle delegation:
 
 ## Model Selection
 
-`agy` does not validate `--model`: an unrecognized value (including a mistyped alias) silently
-falls back to its own default with `exitCode: 0` — confirmed by hands-on testing. `agy-ask.js`
-maps the documented `flash`/`pro` aliases to the exact strings `agy models` lists (`flash` →
-`Gemini 3.5 Flash (Medium)`, `pro` → `Gemini 3.1 Pro (High)`); anything else is passed through
-with a stderr warning. See `agy-vnsq/README.md` for the full write-up.
+| Alias | Runs |
+|---|---|
+| `flash` (default) | `gemini-helium-medium` |
+| `pro` | `gemini-helium-high` |
+
+Any other value is passed to `agy` unchanged; `agy` rejects IDs that `agy models` does not list.
 
 ## Security & Isolation
 
@@ -73,6 +74,8 @@ Codex-VN-Squad uses the same defense-in-depth model as the other vendor packages
   env var, so `$HOME` redirection is the isolation boundary. Cleaned up on exit and signal
   handling (plus a synchronous `fs.rmSync` fallback in the `'exit'` handler, since that event only
   supports synchronous work).
+- **Sandbox by default** (Linux): shell commands have no network and see only the work dir; repos
+  that ship agy hooks, MCP servers, plugins or agents are refused. `--unsafe` turns this off.
 - **Explicit workspace grant via `--add-dir`**: without it, `agy` sandboxes all file writes into
   its own scratch directory instead of the real project directory, even with `cwd` set correctly —
   confirmed by hands-on testing. `agy-ask.js` passes `--add-dir <workDir>` (absolute path) to grant

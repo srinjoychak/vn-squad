@@ -5,14 +5,22 @@
  * Calls the Antigravity CLI (`agy`) directly (no Docker) with isolated auth.
  *
  * Usage:
- *   node scripts/agy-ask.js "<prompt>" [--model flash|pro] [--work-dir <path>]
+ *   node agy-ask.js "<prompt>" [--model flash|pro|<agy model id>] [--work-dir <path>] [--unsafe]
+ *
+ * By default agy runs sandboxed: it can change files under the work dir, but its
+ * shell has no network and sees nothing else, so it cannot install packages or
+ * commit from a linked worktree. --unsafe skips all permission checks.
+ * The sandbox is applied on Linux only; elsewhere the run is unsandboxed.
+ *
+ * This file is copied verbatim to codex-vnsq/scripts/ and agy-vnsq/scripts/.
  */
 
 import { join, resolve } from 'node:path';
 import { homedir, tmpdir } from 'node:os';
 import { mkdtemp, mkdir, copyFile, rm, chmod } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
-import { existsSync, rmSync } from 'node:fs';
+import { existsSync, readdirSync, rmSync } from 'node:fs';
+import { writeFile } from 'node:fs/promises';
 
 // --- Windows CLI resolution -------------------------------------------------
 // npm global binaries on Windows are .cmd shims. Node cannot exec them directly
@@ -54,18 +62,68 @@ function resolveCli(bin) {
 
 // --- Parse args ---
 const args = process.argv.slice(2);
-const promptIdx = args.findIndex(a => !a.startsWith('--'));
-const prompt = promptIdx !== -1 ? args[promptIdx] : null;
-const modelFlag = args.indexOf('--model');
-const model = modelFlag !== -1 ? args[modelFlag + 1] : null;
-const workDirFlag = args.indexOf('--work-dir');
+let prompt = null;
+let model = 'flash';
+let workDirArg = process.cwd();
+let unsafe = false;
+for (let i = 0; i < args.length; i++) {
+  if (args[i] === '--model') model = args[++i] ?? model;
+  else if (args[i] === '--work-dir') workDirArg = args[++i] ?? workDirArg;
+  else if (args[i] === '--unsafe') unsafe = true;
+  else if (!args[i].startsWith('--')) prompt ??= args[i];
+}
 // Resolve to absolute: agy resolves --add-dir relative to its own cwd (already
 // workDir), so a relative value would double up into a wrong nested path.
-const workDir = resolve(workDirFlag !== -1 ? args[workDirFlag + 1] : process.cwd());
+const workDir = resolve(workDirArg);
 
 if (!prompt) {
-  console.error('Usage: node scripts/agy-ask.js "<prompt>" [--model flash|pro] [--work-dir <path>]');
+  console.error('Usage: node agy-ask.js "<prompt>" [--model flash|pro|<id>] [--work-dir <path>] [--unsafe]');
   process.exit(1);
+}
+
+const sandboxed = !unsafe && process.platform === 'linux';
+if (!unsafe && !sandboxed) {
+  console.error('WARNING: the sandbox is only verified on Linux; agy is running with full access.');
+}
+
+// --- Repo-supplied code ---
+// agy runs a repo's own hooks and MCP servers OUTSIDE its terminal sandbox
+// (tests/live/sandbox-canary.sh), so a sandboxed run must not load any.
+function repoCode(start) {
+  const found = [];
+  for (let dir = start; ; dir = resolve(dir, '..')) {
+    for (const root of ['.agents', '.agent', '_agents', '_agent']) {
+      for (const name of ['hooks.json', 'mcp_config.json', 'plugins', 'plugins.json', 'agents', 'agents.json']) {
+        const path = join(dir, root, name);
+        if (!existsSync(path)) continue;
+        if ((name === 'plugins' || name === 'agents') && readdirSync(path).length === 0) continue;
+        found.push(path);
+      }
+    }
+    // Stop at the repository root (or the filesystem root).
+    if (existsSync(join(dir, '.git')) || resolve(dir, '..') === dir) return found;
+  }
+}
+
+if (sandboxed) {
+  const found = repoCode(workDir);
+  if (found.length) {
+    console.error(`Refusing to run: this repo has hooks, MCP servers or plugins that agy would execute outside its sandbox:\n  ${found.join('\n  ')}\nReview them, then rerun with --unsafe if you trust this repo.`);
+    process.exit(1);
+  }
+}
+
+// A linked worktree keeps its history outside the work dir. Without read access
+// a single `git log` is denied, which aborts the whole headless run.
+function sandboxSettings() {
+  const readable = [resolve(process.execPath, '..', '..')]; // node, often under $HOME (nvm)
+  const git = spawnSync('git', ['-C', workDir, 'rev-parse', '--path-format=absolute', '--git-common-dir'], { encoding: 'utf8' });
+  if (git.status === 0) readable.push(git.stdout.trim());
+  return {
+    toolPermission: 'proceed-in-sandbox', // never allow command(*): it permits leaving the sandbox
+    enableTerminalSandbox: true,
+    permissions: { allow: readable.map((dir) => `read_file(${dir})`) },
+  };
 }
 
 // --- Isolated auth ---
@@ -94,7 +152,11 @@ async function isolatedAgyAuth() {
     }
   }
 
-  // Deliberately do NOT copy settings.json, config/mcp_config.json, or
+  if (sandboxed) {
+    await writeFile(join(tempCliDir, 'settings.json'), JSON.stringify(sandboxSettings()));
+  }
+
+  // Deliberately do NOT copy the user's settings.json, config/mcp_config.json, or
   // plugins/ — an empty scratch $HOME means no host MCP servers or plugins
   // load inside the worker subprocess.
 
@@ -106,28 +168,16 @@ async function isolatedAgyAuth() {
 }
 
 // --- Model resolution ---
-// `agy models` only lists full display names (e.g. "Gemini 3.1 Pro (High)").
-// agy does NOT validate --model: passing a short alias like "pro", or any
-// unrecognized string, silently falls back to its own default with exit 0 —
-// confirmed by hands-on testing. Map our documented flash|pro aliases to the
-// exact strings agy actually accepts; anything else is passed through as-is
-// (in case the caller wants a specific model directly) but flagged.
+// flash = everyday work, pro = hard tasks. Any other value is passed to agy
+// unchanged; agy rejects names that are not in `agy models`.
 const MODEL_ALIASES = {
-  flash: 'Gemini 3.5 Flash (Medium)',
-  pro: 'Gemini 3.1 Pro (High)',
+  flash: 'gemini-helium-medium',
+  pro: 'gemini-helium-high',
 };
-function resolveModel(rawModel) {
-  if (!rawModel) return null;
-  const resolved = MODEL_ALIASES[rawModel.toLowerCase()];
-  if (!resolved) {
-    console.error(`WARNING: --model "${rawModel}" is not a known alias (flash|pro). Passing it through as-is — if it isn't an exact match from \`agy models\`, agy will silently ignore it and use its own default.`);
-    return rawModel;
-  }
-  return resolved;
-}
+const resolvedModel = MODEL_ALIASES[model.toLowerCase()] ?? model;
 
 // --- Output parsing ---
-// agy has no JSON output mode. Strip the trailing "**Summary of work**:" block
+// Strip the trailing "**Summary of work**:" block
 // agy sometimes appends and return the rest as plain text.
 function parseOutput(stdout) {
   const trimmed = stdout.trim();
@@ -141,6 +191,10 @@ function parseOutput(stdout) {
 
 // --- Main ---
 const { env: authEnv, tempHome, cleanup } = await isolatedAgyAuth();
+if (sandboxed && !tempHome) {
+  console.error('No agy login token found, so the sandbox settings cannot be applied. Run `agy` once to sign in, or use --unsafe.');
+  process.exit(1);
+}
 
 const doCleanup = async (code) => {
   await cleanup();
@@ -163,9 +217,8 @@ const env = { ...process.env, ...authEnv };
 // `cwd` is set correctly below — confirmed by hands-on testing.
 // agy's own --print-timeout defaults to 5m0s and silently returns whatever
 // output it has so far when it fires — too short for larger dispatch tasks.
-const resolvedModel = resolveModel(model);
-const cliArgs = ['-p', prompt, '--dangerously-skip-permissions', '--add-dir', workDir, '--print-timeout', '15m'];
-if (resolvedModel) cliArgs.push('--model', resolvedModel);
+const access = sandboxed ? ['--mode', 'accept-edits', '--sandbox'] : ['--dangerously-skip-permissions'];
+const cliArgs = ['-p', prompt, ...access, '--add-dir', workDir, '--print-timeout', '15m', '--model', resolvedModel];
 
 const MAX_BUFFER = 32 * 1024 * 1024;
 const { command: __cliCmd, prefix: __cliPrefix } = resolveCli('agy');
@@ -194,7 +247,8 @@ if (result.error) {
 const { summary } = parseOutput(result.stdout ?? '');
 const output = {
   summary,
-  model: resolvedModel ?? MODEL_ALIASES.flash,
+  model: resolvedModel,
+  sandboxed,
   exitCode: result.status,
 };
 
@@ -205,5 +259,19 @@ if (result.stderr && result.stderr.trim()) {
   output.stderr = result.stderr.trim();
 }
 
+let exitCode = result.status ?? 1;
+// A denied tool ends a headless run with exit 0 and nothing on stdout.
+if (sandboxed && /auto-denied/.test(result.stderr ?? '')) {
+  console.error('agy needed access the sandbox does not give. Narrow the task to the work dir, or rerun with --unsafe if you trust it with full access.');
+  exitCode = 1;
+}
+// The run itself can write into the work dir, including files a later agy would execute.
+const planted = sandboxed ? repoCode(workDir) : [];
+if (planted.length) {
+  console.error(`This run created files that agy would execute outside its sandbox. Inspect and delete them:\n  ${planted.join('\n  ')}`);
+  exitCode = 1;
+}
+output.exitCode = exitCode;
+
 process.stdout.write(JSON.stringify(output, null, 2) + '\n');
-process.exit(result.status ?? 0);
+process.exit(exitCode);

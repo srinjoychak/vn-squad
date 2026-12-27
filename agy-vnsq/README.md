@@ -60,25 +60,12 @@ Three specialized worker scripts handle delegation:
 
 ## Model Selection
 
-`agy models` only lists full display names (e.g. `Gemini 3.1 Pro (High)`) — there is no model
-literally named `flash` or `pro`. **`agy` does not validate `--model`**: passing a short alias or
-any unrecognized string silently falls back to its own default with `exitCode: 0`, no error —
-confirmed by hands-on testing (`--model pro` was silently running on Flash the whole time before
-this was caught and fixed).
-
-`agy-ask.js` maps the documented `flash`/`pro` aliases to the exact strings `agy` accepts:
-
-| Alias | Resolves to |
+| Alias | Runs |
 |---|---|
-| `flash` (default) | `Gemini 3.5 Flash (Medium)` |
-| `pro` | `Gemini 3.1 Pro (High)` |
+| `flash` (default) | `gemini-helium-medium` |
+| `pro` | `gemini-helium-high` |
 
-Anything else is passed through as-is (for callers who want a specific model directly, e.g.
-`Claude Opus 4.6 (Thinking)` — `agy` also serves third-party models) but `agy-ask.js` prints a
-warning to stderr, since an unrecognized value will silently no-op exactly like the `flash`/`pro`
-bug did. Run `agy models` to see the full current list before using a raw name.
-
-`agy` reports no token-usage figures at all — nothing to surface.
+Any other value is passed to `agy` unchanged; `agy` rejects IDs that `agy models` does not list.
 
 ---
 
@@ -92,6 +79,8 @@ Agy-VN-Squad implements a defense-in-depth model for subprocess workers:
   redirection is the isolation boundary. Cleanup runs via SIGTERM/SIGINT handlers, plus a
   synchronous `fs.rmSync` fallback in Node's `'exit'` handler for crash paths (the `'exit'` event
   only supports synchronous work, so an async cleanup call there would silently never finish).
+- **Sandbox by default** (Linux): shell commands have no network and see only the work dir; repos
+  that ship agy hooks, MCP servers, plugins or agents are refused. `--unsafe` turns this off.
 - **Explicit workspace grant via `--add-dir`**: without `--add-dir <workDir>`, `agy` sandboxes
   *all* file writes into its own `$HOME/.gemini/antigravity-cli/scratch/` instead of the actual
   project directory — even though `cwd` is set correctly — because the isolated `$HOME` has no
@@ -119,10 +108,7 @@ Agy-VN-Squad implements a defense-in-depth model for subprocess workers:
 
 ## Known Limitations
 
-- No token-usage reporting in `agy-ask.js`'s JSON output — `agy` doesn't provide it.
-- `agy`'s lack of `--model` validation (see "Model Selection" above) means a typo'd model name
-  will silently run on `agy`'s default rather than failing loudly. `agy-ask.js` warns on stderr
-  for unrecognized values, but a caller not watching stderr won't notice.
+- No token-usage reporting in `agy-ask.js`'s JSON output.
 - Live interactive-session skill discovery (`agy` → `/help` showing `/vn-agy` etc.) has not been
   verified end-to-end — only the file layout was confirmed to match Antigravity's documented
   discovery spec, and deploy/uninstall were tested against a scratch directory.

@@ -6,7 +6,7 @@ Delegate a research, analysis, or planning prompt to Antigravity CLI via the lig
 ## Invocation
 
 ```
-/agy [--model flash|pro] <prompt>
+/agy [--model flash|pro] [--unsafe] <prompt>
 ```
 
 **Examples:**
@@ -22,10 +22,21 @@ Delegate a research, analysis, or planning prompt to Antigravity CLI via the lig
 
 ## Model Selection
 
-| Model | Best for |
-|---|---|
-| `flash` (default) | Summaries, quick research, docs |
-| `pro` | Security analysis, complex reasoning, architecture review, large context |
+| Model | Runs | Best for |
+|---|---|---|
+| `flash` (default) | `gemini-helium-medium` | Everyday coding and tests, research, docs |
+| `pro` | `gemini-helium-high` | Hard debugging, security review, architecture |
+
+Any exact ID from `agy models` also works: `gemini-helium-low` for trivial lookups and
+boilerplate, `gemini-helium-xhigh` for the hardest problem or after `pro` has failed.
+
+## Sandbox
+
+agy runs sandboxed: it can change files under the work dir, but its shell has no network and
+cannot see anything else, so it cannot install packages or commit from a linked worktree. The
+adapter refuses repos that ship agy hooks, MCP servers, plugins or agents, which would run
+outside the sandbox. `--unsafe` removes all of this. Add it only when the user asks for it;
+never add it on your own to get past a failure.
 
 ## Workflow
 
