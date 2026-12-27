@@ -218,6 +218,14 @@ if (sandboxed && !tempHome) {
   process.exit(1);
 }
 
+// Never throws: a failed removal must not replace the exit code.
+const removeTempHome = () => {
+  if (!tempHome) return;
+  try { rmSync(tempHome, { recursive: true, force: true, maxRetries: 3 }); }
+  catch (error) { console.error(`WARNING: could not remove ${tempHome}, which holds a login token: ${error.message}`); }
+};
+process.on('exit', removeTempHome); // fallback for crash paths
+
 const env = { ...process.env, ...authEnv };
 
 // Without --add-dir, agy sandboxes all file writes into its own
@@ -243,7 +251,7 @@ const result = await new Promise((done) => {
   for (const [signal, code] of [['SIGINT', 130], ['SIGTERM', 143], ['SIGHUP', 129]]) {
     process.on(signal, () => {
       child.kill('SIGKILL');
-      if (tempHome) rmSync(tempHome, { recursive: true, force: true });
+      removeTempHome();
       process.exit(code);
     });
   }

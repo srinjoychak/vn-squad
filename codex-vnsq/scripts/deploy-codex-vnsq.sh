@@ -72,7 +72,9 @@ for skill_path in "$SOURCE_DIR/skills/"*/; do
 done
 # legacy-gemini: drop what older installs of this package left behind
 if grep -qs 'gemini-ask' "$INSTALL_DIR/skills/vn-gemini/SKILL.md"; then rm -rf "$INSTALL_DIR/skills/vn-gemini"; fi # legacy-gemini
-rm -f "$INSTALL_DIR/scripts/gemini-ask.js" "$INSTALL_DIR/codex-vnsq/scripts/gemini-ask.js" # legacy-gemini
+for old in scripts/gemini-ask.js codex-vnsq/scripts/gemini-ask.js; do # legacy-gemini
+  if grep -qs 'VN-Squad' "$INSTALL_DIR/$old"; then rm -f "$INSTALL_DIR/$old"; fi
+done
 rm -rf "$INSTALL_DIR/codex-vnsq/skills"
 cp -R "$SOURCE_DIR/skills" "$INSTALL_DIR/codex-vnsq/"
 

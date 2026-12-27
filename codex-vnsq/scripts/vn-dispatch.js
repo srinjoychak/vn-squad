@@ -216,6 +216,11 @@ async function main() {
   if (worktreeRootFlag !== -1 && !worktreeRoot) usage();
   if (baseFlag !== -1 && !baseRef) usage();
   if (inputFileFlag !== -1 && !args[inputFileFlag + 1]) usage();
+  // Without the base commit, cleanup cannot tell whether an agent committed.
+  if (!baseSha) {
+    console.error(`Not a commit: ${baseRef}`);
+    process.exit(1);
+  }
 
   const input = await readInput(args);
   const tasks = parseTasks(input);
