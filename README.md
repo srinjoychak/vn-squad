@@ -20,16 +20,14 @@ Subagents, skill routing, and iterative review don't need infrastructure — the
 |---|---|---|
 | Task execution | Docker containers | Claude Code subagents via Task tool |
 | Design review | ❌ | `/argue` — Claude↔Codex debate loop |
-| Gemini work | worker-gemini image | `scripts/agy-ask.js` (direct CLI) |
+| AGY work | — | `scripts/agy-ask.js` (direct CLI) |
 | Codex work | worker-codex image | codex-plugin-cc (`/codex:rescue`) |
 | State tracking | SQLite task machine | Session + git log |
 | Infrastructure | Docker, Node.js server | Zero |
 
 v1 is preserved on the `archive/vn-squad-v1` branch if you need it.
 
-> **Note:** Google decommissioned Gemini CLI in favor of [Antigravity CLI](https://antigravity.google)
-> (`agy`) in June 2026. VN-Squad's Gemini integration was ported to Antigravity — see
-> `agy-vnsq/README.md` for the standalone Antigravity-native package.
+> Antigravity CLI (`agy`) support is described in `agy-vnsq/README.md`.
 
 ---
 
@@ -373,7 +371,6 @@ vn-squad/
 ├── CLAUDE.md                   ← Tech Lead instructions (project-level)
 ├── AGENTS.md                   ← Subagent prompt standard
 ├── agents.json                 ← Agent capabilities + sub-agent map
-└── uninstall-v3.md             ← Remove VN-Squad v3 from any project
 ```
 
 ---

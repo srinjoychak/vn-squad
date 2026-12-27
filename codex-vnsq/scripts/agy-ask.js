@@ -3,8 +3,6 @@
  * agy-ask.js — Lightweight Antigravity CLI adapter for Codex-VN-Squad
  *
  * Calls the Antigravity CLI (`agy`) directly with isolated auth.
- * Ported from gemini-ask.js after Google decommissioned Gemini CLI in favor
- * of Antigravity CLI (June 2026).
  */
 
 import { join, resolve } from 'node:path';

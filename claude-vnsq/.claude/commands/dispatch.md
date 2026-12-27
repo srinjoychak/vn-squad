@@ -84,7 +84,7 @@ If the `vnsq_job_start` MCP tool is available in your session:
 
 1. **Before** spawning each agent task, call:
    ```
-   vnsq_job_start(job_id="<slug>", workspace="<repo-basename>", agent="claude|gemini|codex",
+   vnsq_job_start(job_id="<slug>", workspace="<repo-basename>", agent="claude|agy|codex",
                   prompt="<task prompt>", branch="<branch if known>", model="<model if set>")
    ```
 2. **After** each task completes, call:

@@ -3,8 +3,6 @@
  * agy-ask.js — Lightweight Antigravity CLI adapter for VN-Squad v2
  *
  * Calls the Antigravity CLI (`agy`) directly (no Docker) with isolated auth.
- * Ported from gemini-ask.js after Google decommissioned Gemini CLI in favor
- * of Antigravity CLI (June 2026).
  *
  * Usage:
  *   node scripts/agy-ask.js "<prompt>" [--model flash|pro] [--work-dir <path>]

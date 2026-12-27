@@ -24,7 +24,7 @@ Show the current state of all VN-Squad dispatch jobs for this workspace.
    | # | Agent | Status | Prompt (truncated) | Branch | Duration |
    |---|---|---|---|---|---|
    | 1 | claude | ✅ completed | fix the type error in... | vnsq-... | 42s |
-   | 2 | gemini | ✅ completed | write JSDoc for src/... | vnsq-... | 18s |
+   | 2 | agy    | ✅ completed | write JSDoc for src/... | vnsq-... | 18s |
    | 3 | codex  | ❌ failed    | review auth middleware  | vnsq-... | 7s  |
 
    Running: 0  |  Completed: 2  |  Failed: 1  |  Total: 3

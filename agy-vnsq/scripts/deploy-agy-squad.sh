@@ -12,9 +12,8 @@
 # as the customization root, that location was tested live and does NOT
 # actually get discovered (confirmed with a real installed skill sitting
 # there that `agy` reported as unavailable). The location that DOES work,
-# confirmed by live testing, is `~/.gemini/skills/` — the legacy Gemini CLI
-# skill-install path that Antigravity still scans for backward
-# compatibility. This script targets that confirmed-working location, not
+# confirmed by live testing, is `~/.gemini/skills/`.
+# This script targets that confirmed-working location, not
 # the documented-but-non-functional one.
 
 set -e

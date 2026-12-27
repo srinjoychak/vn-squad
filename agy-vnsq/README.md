@@ -6,8 +6,7 @@ Antigravity CLI, Claude Code, and Codex collaborate within your session through 
 slash command skills — debating designs, dispatching parallel work, and reviewing each other's
 output.
 
-> Ported from Gemini-VN-Squad after Google decommissioned Gemini CLI in favor of
-> [Antigravity CLI](https://antigravity.google) (`agy`), June 2026.
+> VN-Squad hosted by Antigravity CLI.
 
 ---
 
@@ -30,7 +29,7 @@ using native skills.
 ## Skills
 
 All skills are plain `SKILL.md` directories, auto-discovered by Antigravity CLI's native
-customization system (no packaging/zip step — that was a Gemini CLI requirement that Antigravity
+customization system (no packaging/zip step; Antigravity
 dropped) and invoked as slash commands.
 
 | Skill | What it does |
@@ -75,11 +74,11 @@ this was caught and fixed).
 | `pro` | `Gemini 3.1 Pro (High)` |
 
 Anything else is passed through as-is (for callers who want a specific model directly, e.g.
-`Claude Opus 4.6 (Thinking)` — `agy` also serves non-Gemini models) but `agy-ask.js` prints a
+`Claude Opus 4.6 (Thinking)` — `agy` also serves third-party models) but `agy-ask.js` prints a
 warning to stderr, since an unrecognized value will silently no-op exactly like the `flash`/`pro`
 bug did. Run `agy models` to see the full current list before using a raw name.
 
-`agy` reports no token-usage figures at all (unlike the old `gemini` CLI) — nothing to surface.
+`agy` reports no token-usage figures at all — nothing to surface.
 
 ---
 
@@ -88,8 +87,8 @@ bug did. Run `agy models` to see the full current list before using a raw name.
 Agy-VN-Squad implements a defense-in-depth model for subprocess workers:
 
 - **Auth Isolation**: `agy-ask.js` copies only the OAuth token (`~/.gemini/antigravity-cli/antigravity-oauth-token`)
-  into a `chmod 700` scratch directory and points the subprocess's `$HOME` at it. Unlike the old
-  `gemini` CLI, `agy` has no API-key auth and no dedicated config-dir override env var, so `$HOME`
+  into a `chmod 700` scratch directory and points the subprocess's `$HOME` at it.
+  `agy` has no API-key auth and no dedicated config-dir override env var, so `$HOME`
   redirection is the isolation boundary. Cleanup runs via SIGTERM/SIGINT handlers, plus a
   synchronous `fs.rmSync` fallback in Node's `'exit'` handler for crash paths (the `'exit'` event
   only supports synchronous work, so an async cleanup call there would silently never finish).
@@ -102,7 +101,7 @@ Agy-VN-Squad implements a defense-in-depth model for subprocess workers:
   write its output into a scratch dir that then gets deleted by the adapter's own cleanup.
 - **No MCP leakage by construction**: because the scratch `$HOME` never receives `settings.json`,
   `config/mcp_config.json`, or `plugins/`, the subprocess loads zero host MCP servers or plugins —
-  no explicit "worker-safe settings" override file is needed (Gemini CLI required one; Antigravity
+  no explicit "worker-safe settings" override file is needed (Antigravity
   doesn't).
 - **Permission Scoping**: `claude-ask.js` defaults to a restricted allowlist (`Edit,Write,Glob,Grep,Read`). `Bash` is disabled by default to prevent shell-level exfiltration. Use `--unsafe` to opt-in to full permissions.
 - **Worktree Isolation**: Each task dispatched via `/vn-dispatch` runs in an isolated git worktree to prevent uncommitted changes from leaking between agents.
@@ -120,8 +119,6 @@ Agy-VN-Squad implements a defense-in-depth model for subprocess workers:
 
 ## Known Limitations
 
-- No `pro-exp` tier (the old `gemini` CLI had `flash`/`pro`/`pro-exp`; `agy` collapses this to
-  just `flash`/`pro`).
 - No token-usage reporting in `agy-ask.js`'s JSON output — `agy` doesn't provide it.
 - `agy`'s lack of `--model` validation (see "Model Selection" above) means a typo'd model name
   will silently run on `agy`'s default rather than failing loudly. `agy-ask.js` warns on stderr
@@ -155,8 +152,7 @@ This copies each `agy-vnsq/skills/<name>/` directory as-is into `~/.gemini/skill
 > **Note on the discovery location:** Antigravity's own bundled documentation describes
 > `~/.agents/skills/` as the customization root for skills. That was tested live with a real,
 > already-installed skill sitting in that exact location — `agy` reported it as unavailable.
-> The location confirmed working by live testing is `~/.gemini/skills/`, the legacy Gemini CLI
-> skill-install path that Antigravity still scans for backward compatibility. This deploy script
+> The location confirmed working by live testing is `~/.gemini/skills/`. This deploy script
 > targets the confirmed-working location, not the documented one. Workspace-scoped installs
 > (`<project>/.gemini/skills/`) follow the same pattern by analogy but have not been separately
 > confirmed via live testing — if skills don't show up there, use a global install instead.

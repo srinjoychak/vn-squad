@@ -8,7 +8,7 @@ Powers the `/vn-status` job board.
 ## Architecture
 
 ```
-Claude / Gemini / Codex ──stdio──▶ MCP Hub ──stdio──▶ server.py ──▶ SQLite (data/jobs.db)
+Claude / AGY / Codex    ──stdio──▶ MCP Hub ──stdio──▶ server.py ──▶ SQLite (data/jobs.db)
 ```
 
 **1 table**: `jobs` — running | completed | failed  
@@ -44,7 +44,7 @@ Restart MCP Hub. Verify: run `/vn-status` in Claude Code — it should call `vns
 
 ## Usage
 
-Works with all three Tech Lead variants — Claude Code, Gemini CLI, Codex.
+Works with all three Tech Lead variants — Claude Code, Antigravity CLI, Codex.
 The dispatch skills (`/dispatch`, `/vn-dispatch`) include optional MCP call instructions.
 
 Run `/vn-status` at any time to see the current job board.

@@ -7,7 +7,7 @@ PRAGMA foreign_keys=ON;
 CREATE TABLE IF NOT EXISTS jobs (
     id           TEXT PRIMARY KEY,          -- vnsq-<taskId> from vn-dispatch.js
     workspace    TEXT NOT NULL,             -- basename of REPO_ROOT
-    agent        TEXT NOT NULL,             -- claude | gemini | codex
+    agent        TEXT NOT NULL,             -- claude | agy | codex
     model        TEXT,                      -- optional model flag (e.g. pro, gpt-5.4-mini)
     prompt       TEXT NOT NULL,
     status       TEXT NOT NULL DEFAULT 'running',  -- running | completed | failed

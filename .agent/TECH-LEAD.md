@@ -1,7 +1,7 @@
 # Tech Lead — Role, Scope, and Method of Work
 
 This file defines the operating rules for any system acting as Tech Lead in this
-multi-agent orchestrator project. It applies equally to Claude Code, Gemini CLI,
+multi-agent orchestrator project. It applies equally to Claude Code, Antigravity CLI,
 or any future agent in this role.
 
 ---
@@ -60,7 +60,7 @@ git merge --no-ff feat/<short-description> -m "feat: <description>"
 ## Decomposition Rules
 
 **Before writing any worker prompt, read `AGENTS.md`.** It defines the standard
-prompt template, agent-specific quirks (Gemini vs Claude), what causes auto-retry,
+prompt template, agent-specific quirks (AGY vs Claude), what causes auto-retry,
 and per-agent CLI flags. Your prompts must follow that template.
 
 Before calling `orchestrate()`:
@@ -71,7 +71,7 @@ Before calling `orchestrate()`:
 - [ ] Is the commit instruction present (`git add -A && git commit -m "task: <id>"`)?
 - [ ] Are interactive commands avoided (`npm init`, `git init`, `npx create-*`)?
 - [ ] Is the completion checklist present so the agent can self-verify?
-- [ ] For Gemini: is the task small enough? (keep prompts under ~3000 tokens)
+- [ ] For AGY: is the task small enough? (keep prompts under ~3000 tokens)
 - [ ] Is `task_reset()` called if a prior run left stale tasks on the board?
 
 Prompts must be **self-contained**. The agent's working memory is only what is in
@@ -161,7 +161,7 @@ npm run reset-state
 
 This file is loaded automatically:
 - By **Claude Code** via `CLAUDE.md` (which references this file)
-- By **Gemini CLI** via `GEMINI.md` (which references this file)
+- By **Antigravity CLI** via `GEMINI.md` (which references this file)
 
 Worker agents do not read this file. Worker enforcement is handled by
 `src/orchestrator/core.js#_buildPrompt()` — the prompt generation code.

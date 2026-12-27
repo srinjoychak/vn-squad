@@ -67,7 +67,7 @@ def vnsq_job_start(
     Args:
         job_id: Unique job ID — use the task slug from vn-dispatch.js, or any unique string.
         workspace: Project/repo name (basename of the working directory).
-        agent: Which agent is handling this — 'claude', 'gemini', or 'codex'.
+        agent: Which agent is handling this — 'claude', 'agy', or 'codex'.
         prompt: The task prompt sent to the agent.
         branch: Git branch created for this task (optional).
         stdout_file: Path to the stdout capture file (optional).
@@ -150,7 +150,7 @@ def vnsq_jobs_list(
 
     Args:
         workspace: Filter by project name (omit to see all workspaces).
-        agent: Filter by agent — 'claude', 'gemini', or 'codex'.
+        agent: Filter by agent — 'claude', 'agy', or 'codex'.
         status: Filter by status — 'running', 'completed', or 'failed'.
         limit: Maximum results (default 20).
 

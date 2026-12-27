@@ -63,7 +63,7 @@ If `vnsq_job_start` is available as an MCP tool:
 
 1. **Before** each task shell command, call:
    ```
-   vnsq_job_start(job_id="<id>", workspace="<repo-basename>", agent="gemini|claude|codex",
+   vnsq_job_start(job_id="<id>", workspace="<repo-basename>", agent="agy|claude|codex",
                   prompt="<task>", stdout_file="/tmp/vnsq-<id>.stdout.json",
                   stderr_file="/tmp/vnsq-<id>.stderr.log")
    ```

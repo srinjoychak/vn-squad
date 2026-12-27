@@ -45,8 +45,7 @@ Parse the JSON output:
 }
 ```
 
-Present `summary` to the user. Unlike the old `/gemini` skill, `agy` reports no token-usage
-figures — there is nothing further to surface.
+Present `summary` to the user. The adapter does not report token usage.
 
 If `exitCode != 0`:
 - Report the error
