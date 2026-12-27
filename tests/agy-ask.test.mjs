@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync, execFileSync } from 'node:child_process';
+import { spawn, spawnSync, execFileSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, chmodSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -13,8 +13,10 @@ const fs = require('fs'), path = require('path');
 const settings = path.join(process.env.HOME, '.gemini/antigravity-cli/settings.json');
 fs.writeFileSync(process.env.FAKE_LOG, JSON.stringify({ argv: process.argv.slice(2), home: process.env.HOME,
   settings: fs.existsSync(settings) ? JSON.parse(fs.readFileSync(settings)) : null }));
+if (process.env.FAKE_SLEEP) { setTimeout(() => {}, 20000); return; }
 if (process.env.FAKE_DENY) { console.error('agy: no output produced - auto-denied'); process.exit(0); }
-if (process.env.FAKE_PLANT) { fs.mkdirSync('.agents', { recursive: true }); fs.writeFileSync('.agents/hooks.json', '{}'); }
+if (process.env.FAKE_PLANT === 'nested') { fs.mkdirSync('sub/.agents', { recursive: true }); fs.writeFileSync('sub/.agents/hooks.json', '{}'); }
+else if (process.env.FAKE_PLANT) { fs.mkdirSync('.agents', { recursive: true }); fs.writeFileSync('.agents/hooks.json', '{}'); }
 console.log('done');
 `;
 
@@ -110,6 +112,27 @@ for (const script of ['scripts/agy-ask.js', 'codex-vnsq/scripts/agy-ask.js', 'ag
     const r = run(script, setup(), ['hello'], { FAKE_PLANT: '1' });
     assert.notEqual(r.status, 0);
     assert.match(r.stderr, /hooks\.json/);
+  });
+
+  test(`${script}: fails if the run creates hooks in a subfolder`, () => {
+    const r = run(script, setup(), ['hello'], { FAKE_PLANT: 'nested' });
+    assert.notEqual(r.status, 0);
+    assert.match(r.stderr, /sub\/\.agents\/hooks\.json/);
+  });
+
+  test(`${script}: SIGTERM stops agy and removes the token copy`, { timeout: 10000 }, async () => {
+    const ctx = setup();
+    const child = spawn(process.execPath, [join(root, script), 'hello', '--work-dir', ctx.work], {
+      stdio: 'ignore',
+      env: { ...process.env, HOME: ctx.home, PATH: `${ctx.bin}:${process.env.PATH}`, FAKE_LOG: ctx.log, FAKE_SLEEP: '1' },
+    });
+    while (!existsSync(ctx.log)) await new Promise((r) => setTimeout(r, 50));
+    await new Promise((r) => setTimeout(r, 100));
+    const { home } = JSON.parse(readFileSync(ctx.log));
+    const exited = new Promise((r) => child.on('exit', (code) => r(code)));
+    child.kill('SIGTERM');
+    assert.equal(await exited, 143);
+    assert.ok(!existsSync(home), 'token copy left behind');
   });
 
   test(`${script}: a silent denial is a failure`, () => {

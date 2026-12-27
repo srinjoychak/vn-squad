@@ -53,7 +53,7 @@ See `agents.json` for the full capability map:
 
 ## Constraints
 
-- Work only within: `/mnt/d/ALL_AUTOMATION/copilot_adapter` (or the current project)
+- Work only within: `/path/to/your/project` (or the current project)
 - Never commit directly to master
 - Sign PR reviews: `— Claude Sonnet 4.6 (Tech Lead)`
 - Run `/verify` before every `/finish`

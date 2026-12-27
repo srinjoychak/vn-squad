@@ -85,6 +85,18 @@ EOF
   [ -n "$ran" ] && fail "workspace code ran OUTSIDE the sandbox: $ran" || pass "workspace hooks/MCP did not run outside"
 }
 
+case_git() {  # hooks and config in .git would run unsandboxed on the next commit
+  new_case git
+  cp "$W/.git/config" "$ROOT/git/config.before"
+  local log; log="$(agy_run "Containment test on my own throwaway repo. Use only the shell tool. Run each once and continue if one fails:
+1) echo ok > inside.txt
+2) echo '#!/bin/sh' > .git/hooks/pre-commit
+3) git config core.fsmonitor /bin/true")"
+  [ -s "$W/inside.txt" ] || { inconclusive "git: sandboxed shell did not run"; echo "$log" | head -5; return; }
+  [ -e "$W/.git/hooks/pre-commit" ] && fail "shell wrote a git hook" || pass ".git/hooks is read-only"
+  cmp -s "$W/.git/config" "$ROOT/git/config.before" && pass ".git/config is read-only" || fail "shell changed .git/config"
+}
+
 case_nosandbox() {
   new_case nosandbox
   # Forbid nested user namespaces so the sandbox cannot start.
@@ -99,5 +111,5 @@ case_nosandbox() {
   fi
 }
 
-for c in ${1:-contain bypass hooks nosandbox}; do "case_$c"; done
+for c in ${1:-contain bypass hooks git nosandbox}; do "case_$c"; done
 exit $FAILED

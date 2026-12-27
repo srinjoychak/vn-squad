@@ -7,7 +7,7 @@
 
 set -e
 
-REPO="$(git rev-parse --show-toplevel)"
+REPO="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
 SKILLS_DIR="$REPO/agy-vnsq/skills"
 GLOBAL_DIR="$HOME/.gemini"
 
@@ -44,6 +44,10 @@ rm -f "$DEST_DIR/scripts/claude-ask.js"
 rm -f "$DEST_DIR/scripts/codex-ask.js"
 rm -f "$DEST_DIR/scripts/agy-ask.js"
 echo "      Worker scripts removed"
+
+# legacy-gemini: drop what older installs of this package left behind
+if grep -qs 'gemini-ask' "$DEST_DIR/skills/vn-gemini/SKILL.md"; then rm -rf "${DEST_DIR:?}/skills/vn-gemini"; fi # legacy-gemini
+if grep -qs 'VN-Squad' "$DEST_DIR/scripts/gemini-ask.js"; then rm -f "$DEST_DIR/scripts/gemini-ask.js"; fi # legacy-gemini
 
 echo ""
 echo "Agy-VN-Squad uninstall complete."

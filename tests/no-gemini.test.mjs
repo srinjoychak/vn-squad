@@ -17,10 +17,11 @@ const ALLOWED = [
 
 test('no Gemini CLI or agent references remain', () => {
   const lines = execFileSync('git', ['grep', '-in', 'gemini', '--', '.',
-    ':!docs/plans', ':!.claude/agent-memory', ':!tests/no-gemini.test.mjs',
+    ':!docs/plans', ':!.claude/agent-memory', ':!tests/no-gemini.test.mjs', ':!tests/deploy.test.mjs',
     ':!codex-vnsq/scripts/uninstall-codex-vnsq.sh'], { cwd: root, encoding: 'utf8' })
     .trim().split('\n').filter(Boolean);
-  const left = lines.filter((line) => {
+  // Deploy scripts name old files in order to remove them, and tag those lines.
+  const left = lines.filter((line) => !/legacy-gemini/.test(line)).filter((line) => {
     const text = line.replace(/^[^:]+:\d+:/, '');
     return /gemini/i.test(ALLOWED.reduce((t, re) => t.replace(re, ''), text));
   });

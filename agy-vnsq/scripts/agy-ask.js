@@ -18,7 +18,7 @@
 import { join, resolve } from 'node:path';
 import { homedir, tmpdir } from 'node:os';
 import { mkdtemp, mkdir, copyFile, rm, chmod } from 'node:fs/promises';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, rmSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 
@@ -88,21 +88,43 @@ if (!unsafe && !sandboxed) {
 
 // --- Repo-supplied code ---
 // agy runs a repo's own hooks and MCP servers OUTSIDE its terminal sandbox
-// (tests/live/sandbox-canary.sh), so a sandboxed run must not load any.
+// (tests/live/sandbox-canary.sh), so a sandboxed run must not load any. .git is
+// not checked: the sandbox mounts it read-only.
+const CONFIG_DIRS = ['.agents', '.agent', '_agents', '_agent'];
+const CODE_ENTRIES = ['hooks.json', 'mcp_config.json', 'plugins', 'plugins.json', 'agents', 'agents.json'];
+const SKIP_DIRS = new Set(['.git', 'node_modules']);
+
+function codeIn(dir, found) {
+  for (const root of CONFIG_DIRS) {
+    for (const name of CODE_ENTRIES) {
+      const path = join(dir, root, name);
+      if (!existsSync(path)) continue;
+      if (name === 'plugins' || name === 'agents') {
+        try { if (readdirSync(path).length === 0) continue; } catch { /* not a folder */ }
+      }
+      found.push(path);
+    }
+  }
+}
+
 function repoCode(start) {
   const found = [];
-  for (let dir = start; ; dir = resolve(dir, '..')) {
-    for (const root of ['.agents', '.agent', '_agents', '_agent']) {
-      for (const name of ['hooks.json', 'mcp_config.json', 'plugins', 'plugins.json', 'agents', 'agents.json']) {
-        const path = join(dir, root, name);
-        if (!existsSync(path)) continue;
-        if ((name === 'plugins' || name === 'agents') && readdirSync(path).length === 0) continue;
-        found.push(path);
-      }
+  // Everything under the work dir: a later agy started in a subfolder loads it.
+  const walk = (dir) => {
+    codeIn(dir, found);
+    let entries;
+    try { entries = readdirSync(dir, { withFileTypes: true }); } catch { return; }
+    for (const e of entries) {
+      if (e.isDirectory() && !SKIP_DIRS.has(e.name)) walk(join(dir, e.name));
     }
-    // Stop at the repository root (or the filesystem root).
-    if (existsSync(join(dir, '.git')) || resolve(dir, '..') === dir) return found;
+  };
+  walk(start);
+  // Then up to the repository root (or the filesystem root).
+  for (let dir = start; !existsSync(join(dir, '.git')) && resolve(dir, '..') !== dir;) {
+    dir = resolve(dir, '..');
+    codeIn(dir, found);
   }
+  return found;
 }
 
 if (sandboxed) {
@@ -196,20 +218,6 @@ if (sandboxed && !tempHome) {
   process.exit(1);
 }
 
-const doCleanup = async (code) => {
-  await cleanup();
-  if (code !== undefined) process.exit(code);
-};
-process.on('SIGINT', () => doCleanup(130));
-process.on('SIGTERM', () => doCleanup(143));
-// 'exit' only supports synchronous work — the async cleanup() above cannot
-// reliably finish here, so this is a last-resort sync fallback for crash paths.
-process.on('exit', () => {
-  if (tempHome) {
-    try { rmSync(tempHome, { recursive: true, force: true }); } catch { /* best-effort */ }
-  }
-});
-
 const env = { ...process.env, ...authEnv };
 
 // Without --add-dir, agy sandboxes all file writes into its own
@@ -222,22 +230,39 @@ const cliArgs = ['-p', prompt, ...access, '--add-dir', workDir, '--print-timeout
 
 const MAX_BUFFER = 32 * 1024 * 1024;
 const { command: __cliCmd, prefix: __cliPrefix } = resolveCli('agy');
-const result = spawnSync(__cliCmd, [...__cliPrefix, ...cliArgs], {
-  shell: false,
-  cwd: workDir,
-  env,
-  encoding: 'utf8',
-  maxBuffer: MAX_BUFFER,
-  stdio: ['ignore', 'pipe', 'pipe'],
+
+// Async, so a signal can stop agy and remove the token copy while it runs.
+// (SIGKILL cannot be caught; it leaves the copy in the temp folder.)
+const result = await new Promise((done) => {
+  const child = spawn(__cliCmd, [...__cliPrefix, ...cliArgs], {
+    shell: false,
+    cwd: workDir,
+    env,
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  for (const [signal, code] of [['SIGINT', 130], ['SIGTERM', 143], ['SIGHUP', 129]]) {
+    process.on(signal, () => {
+      child.kill('SIGKILL');
+      if (tempHome) rmSync(tempHome, { recursive: true, force: true });
+      process.exit(code);
+    });
+  }
+  const output = { stdout: '', stderr: '' };
+  for (const stream of ['stdout', 'stderr']) {
+    child[stream].setEncoding('utf8');
+    child[stream].on('data', (chunk) => {
+      if (output[stream].length < MAX_BUFFER) output[stream] += chunk;
+    });
+  }
+  child.on('error', (error) => done({ ...output, status: null, error }));
+  child.on('close', (status) => done({ ...output, status }));
 });
 
-if (result.stdout && result.stdout.length >= MAX_BUFFER * 0.9) {
+if (result.stdout.length >= MAX_BUFFER * 0.9) {
   console.error('WARNING: output near buffer limit (32MB), response may be truncated');
 }
 
 await cleanup();
-process.removeAllListeners('SIGINT');
-process.removeAllListeners('SIGTERM');
 
 if (result.error) {
   console.error('Failed to spawn agy CLI:', result.error.message);

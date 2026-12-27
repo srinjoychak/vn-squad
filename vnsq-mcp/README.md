@@ -27,7 +27,7 @@ Register in MCP Hub (`~/.config/mcphub/servers.json`):
 "vnsq": {
   "autoApprove": true,
   "command": "uv",
-  "args": ["run", "--directory", "/path/to/copilot_adapter/vnsq-mcp", "python", "server.py"]
+  "args": ["run", "--directory", "/path/to/vn-squad/vnsq-mcp", "python", "server.py"]
 }
 ```
 

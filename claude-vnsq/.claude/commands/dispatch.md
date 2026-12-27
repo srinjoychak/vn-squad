@@ -18,7 +18,7 @@ Choose based on what you want, not what's "typically" done.
 
 | Annotation | Routes to | Model flag |
 |---|---|---|
-| `[agy]` | `agy-worker` subagent → Antigravity CLI (sandboxed: no network or installs) | `--model flash\|pro` |
+| `[agy]` | `agy-worker` subagent → Antigravity CLI (sandboxed on Linux: no network or installs) | `--model flash\|pro` |
 | `[codex]` | `codex-worker` subagent → codex-plugin-cc | `--model gpt-5.4-mini\|gpt-5.3-codex-spark` |
 | `[claude]` | Native Claude Code subagent (Task tool) | Inherits session model — change with `/model opus\|sonnet\|haiku` first |
 | *(no annotation)* | Native Claude Code subagent | Same as above |

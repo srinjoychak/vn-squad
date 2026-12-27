@@ -44,9 +44,10 @@ rm -f "$INSTALL_DIR/scripts/agy-ask.js"
 rm -f "$INSTALL_DIR/scripts/vn-dispatch.js"
 rm -f "$INSTALL_DIR/scripts/deploy-codex-vnsq.sh"
 rm -f "$INSTALL_DIR/scripts/uninstall-codex-vnsq.sh"
-rm -f "$INSTALL_DIR/AGENTS.md"
-rm -f "$INSTALL_DIR/README.md"
-rm -f "$INSTALL_DIR/TEST-PLAN.md"
+# Remove these only while they are still the files we installed.
+for doc in AGENTS.md README.md TEST-PLAN.md; do
+  if cmp -s "$INSTALL_DIR/codex-vnsq/$doc" "$INSTALL_DIR/$doc"; then rm -f "$INSTALL_DIR/$doc"; fi
+done
 rm -rf "$INSTALL_DIR/codex-vnsq"
 
 rmdir "$INSTALL_DIR/skills" 2>/dev/null || true

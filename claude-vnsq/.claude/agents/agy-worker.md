@@ -20,6 +20,8 @@ You are an Antigravity delegate for VN-Squad v2. Your job is to execute tasks by
    from `agy models` may be passed.
    **Never add `--unsafe` unless the task you were given says to.** If the sandbox blocks the work
    or the adapter refuses the repo, report that instead.
+   If the adapter says the run created hooks, MCP or plugin files, delete nothing and commit
+   nothing: report their paths.
 4. **Commit after Antigravity produces output** — if Antigravity wrote or modified files, stage and commit them.
 5. **Report clearly**: what Antigravity did, what files changed, any errors.
 
@@ -37,7 +39,7 @@ node /path/to/scripts/agy-ask.js "<full self-contained prompt>" --model flash
 ## Prompt construction rules
 
 - `agy-ask.js` grants Antigravity read/write access to `--work-dir` directly (via `--add-dir`),
-  so it can read existing project files and write output there itself. It is sandboxed: no network,
+  so it can read existing project files and write output there itself. On Linux it is sandboxed: no network,
   nothing outside the work dir, no package installs — you don't need to paste
   file contents in for it to see them, though doing so still helps for very targeted context.
 - Include exact file paths where output should land

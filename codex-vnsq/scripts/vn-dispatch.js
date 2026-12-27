@@ -16,11 +16,12 @@
 
 import { spawn, spawnSync } from 'node:child_process';
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
-import { rmSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { join, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { dirname } from 'node:path';
 import { createWriteStream } from 'node:fs';
+import { finished } from 'node:stream/promises';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = spawnSync('git', ['rev-parse', '--show-toplevel'], {
@@ -143,12 +144,8 @@ async function runTask(task, index, options) {
     proc.on('close', (code) => resolve(code ?? 1));
   });
 
-  stdoutStream.end();
-  stderrStream.end();
-  await Promise.all([
-    new Promise((resolve) => stdoutStream.on('finish', resolve)),
-    new Promise((resolve) => stderrStream.on('finish', resolve)),
-  ]);
+  // pipe() already ends both streams; finished() also resolves if that happened.
+  await Promise.all([finished(stdoutStream), finished(stderrStream)]);
 
   await writeFile(exitFile, `${exitCode}\n`);
 
@@ -178,27 +175,31 @@ async function runTask(task, index, options) {
   };
 }
 
-async function cleanupTaskArtifacts(results, options) {
-  if (!options.cleanup && !options.force) return;
+function git(args, cwd = REPO_ROOT) {
+  return spawnSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+}
 
+// True unless the worktree is provably untouched. Unreadable counts as work.
+function hasWork(worktree, baseSha) {
+  const status = git(['status', '--porcelain', '--ignored'], worktree);
+  const commits = git(['rev-list', '--count', `${baseSha}..HEAD`], worktree);
+  return status.status !== 0 || status.stdout.trim() !== ''
+    || commits.status !== 0 || commits.stdout.trim() !== '0';
+}
+
+// Removes untouched worktrees only; anything an agent wrote is kept for review.
+function cleanupTaskArtifacts(results, baseSha) {
   for (const result of results) {
-    spawnSync('git', ['worktree', 'remove', '--force', result.worktree], {
-      cwd: REPO_ROOT,
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'pipe'],
-    });
-    rmSync(result.worktree, { recursive: true, force: true });
-    spawnSync('git', ['worktree', 'prune'], {
-      cwd: REPO_ROOT,
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'pipe'],
-    });
-    spawnSync('git', ['branch', '-D', result.branch], {
-      cwd: REPO_ROOT,
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'pipe'],
-    });
+    if (!existsSync(result.worktree)) continue;
+    if (hasWork(result.worktree, baseSha)) {
+      result.kept = true;
+      console.error(`Kept ${result.worktree} (branch ${result.branch}): it has changes.`);
+      continue;
+    }
+    git(['worktree', 'remove', result.worktree]);
+    git(['branch', '-D', result.branch]);
   }
+  git(['worktree', 'prune']);
 }
 
 async function main() {
@@ -207,6 +208,7 @@ async function main() {
   const worktreeRoot = worktreeRootFlag !== -1 ? args[worktreeRootFlag + 1] : join(REPO_ROOT, '.worktrees');
   const baseFlag = args.indexOf('--base');
   const baseRef = baseFlag !== -1 ? args[baseFlag + 1] : 'HEAD';
+  const baseSha = git(['rev-parse', '--verify', `${baseRef}^{commit}`]).stdout.trim();
   const inputFileFlag = args.indexOf('--input-file');
   const cleanup = args.includes('--cleanup');
   const branchPrefix = `vnsq-${basename(REPO_ROOT)}-${Date.now().toString(36)}`;
@@ -248,11 +250,8 @@ async function main() {
     }
   }));
 
-  // Always clean up worktrees for failed tasks; clean up successful ones only when --cleanup is set
-  const failedResults = failures.filter(f => f.worktree);
-  const successfulResults = results.filter(r => r && !failures.includes(r));
-  await cleanupTaskArtifacts(failedResults, { cleanup: true, force: true });
-  await cleanupTaskArtifacts(successfulResults, { cleanup });
+  // Failed tasks are always tidied; successful ones only with --cleanup.
+  cleanupTaskArtifacts(results.filter((r) => cleanup || failures.includes(r)), baseSha);
 
   const output = {
     success: failures.length === 0,

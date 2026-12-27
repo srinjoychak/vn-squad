@@ -26,6 +26,9 @@ Any agent can handle any task type. Routing is by explicit annotation.
 `[agy]` workers are sandboxed on Linux: work dir only, no network, no package installs. Give such
 work to another agent, or ask the user before using `agy-ask.js --unsafe`.
 
+The dispatcher never deletes a worktree that has changes or commits, even with `--cleanup`; review and
+remove those yourself.
+
 Each annotated task should run in its own isolated git worktree. Use `vn-worktrees` first or let
 the dispatcher create the worktrees for you.
 

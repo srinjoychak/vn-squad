@@ -7,7 +7,7 @@
 
 set -e
 
-REPO="$(git -C "$(dirname "$0")/.." rev-parse --show-toplevel)/claude-vnsq"
+REPO="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)/claude-vnsq"
 GLOBAL_DIR="$HOME/.claude"
 
 echo "VN-Squad v2 — Deploy"
@@ -38,6 +38,11 @@ cp "$(dirname "$REPO")/scripts/agy-ask.js" "$GLOBAL_DIR/scripts/"
 echo "      agy-ask.js installed"
 
 echo "[4/4] Writing global CLAUDE.md ..."
+OLD_CLAUDE_MD=""
+if [ -f "$GLOBAL_DIR/CLAUDE.md" ]; then
+    OLD_CLAUDE_MD="$GLOBAL_DIR/CLAUDE.md.bak-$(date +%Y%m%d%H%M%S)"
+    cp "$GLOBAL_DIR/CLAUDE.md" "$OLD_CLAUDE_MD"
+fi
 cat > "$GLOBAL_DIR/CLAUDE.md" << 'CLAUDEEOF'
 # VN-Squad v2 — Global Tech Lead Instructions
 
@@ -92,6 +97,16 @@ Global install: ~/.claude/scripts/agy-ask.js
 Project override: <project-root>/scripts/agy-ask.js (takes precedence if present)
 CLAUDEEOF
 echo "      ~/.claude/CLAUDE.md written"
+if [ -n "$OLD_CLAUDE_MD" ]; then
+    if cmp -s "$OLD_CLAUDE_MD" "$GLOBAL_DIR/CLAUDE.md"; then rm -f "$OLD_CLAUDE_MD"
+    else echo "      Your previous CLAUDE.md differs; it is saved as $OLD_CLAUDE_MD"; fi
+fi
+
+# legacy-gemini: remove only files an older vn-squad installed
+for old in commands/gemini.md agents/gemini-worker.md; do # legacy-gemini
+    if grep -qs 'gemini-ask' "$GLOBAL_DIR/$old"; then rm -f "$GLOBAL_DIR/$old"; fi # legacy-gemini
+done
+if grep -qs 'VN-Squad' "$GLOBAL_DIR/scripts/gemini-ask.js"; then rm -f "$GLOBAL_DIR/scripts/gemini-ask.js"; fi # legacy-gemini
 
 echo ""
 echo "Global install complete."

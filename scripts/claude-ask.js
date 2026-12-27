@@ -46,13 +46,16 @@ function resolveCli(bin) {
 
 
 const args = process.argv.slice(2);
-const promptIdx = args.findIndex((a) => !a.startsWith('--'));
-const prompt = promptIdx !== -1 ? args[promptIdx] : null;
-const modelFlag = args.indexOf('--model');
-const model = modelFlag !== -1 ? args[modelFlag + 1] : null;
-const workDirFlag = args.indexOf('--work-dir');
-const workDir = workDirFlag !== -1 ? args[workDirFlag + 1] : process.cwd();
-const unsafe = args.includes('--unsafe');
+let prompt = null;
+let model = null;
+let workDir = process.cwd();
+let unsafe = false;
+for (let i = 0; i < args.length; i++) {
+  if (args[i] === '--model') model = args[++i] ?? null;
+  else if (args[i] === '--work-dir') workDir = args[++i] ?? workDir;
+  else if (args[i] === '--unsafe') unsafe = true;
+  else if (!args[i].startsWith('--')) prompt ??= args[i];
+}
 
 if (!prompt) {
   console.error('Usage: node scripts/claude-ask.js "<prompt>" [--model sonnet|opus] [--work-dir <path>] [--unsafe]');
@@ -108,4 +111,4 @@ const output = {
 };
 
 process.stdout.write(JSON.stringify(output, null, 2) + '\n');
-process.exit(result.status ?? 0);
+process.exit(result.status ?? 1);

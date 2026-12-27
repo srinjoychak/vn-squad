@@ -149,7 +149,7 @@ npm run reset-state
 
 ## Constraints
 
-- Work only within: `/mnt/d/ALL_AUTOMATION/copilot_adapter`
+- Work only within: `/path/to/your/project`
 - Do NOT modify files outside this directory
 - Do NOT commit directly to master
 - Sign PR reviews with your model identifier (e.g. `— Claude Sonnet 4.6 (Tech Lead)`)

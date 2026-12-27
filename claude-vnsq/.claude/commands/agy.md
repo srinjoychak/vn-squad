@@ -32,10 +32,10 @@ boilerplate, `gemini-helium-xhigh` for the hardest problem or after `pro` has fa
 
 ## Sandbox
 
-agy runs sandboxed: it can change files under the work dir, but its shell has no network and
+On Linux (including WSL2) agy runs sandboxed: it can change files under the work dir, but its shell has no network and
 cannot see anything else, so it cannot install packages or commit from a linked worktree. The
 adapter refuses repos that ship agy hooks, MCP servers, plugins or agents, which would run
-outside the sandbox. `--unsafe` removes all of this. Add it only when the user asks for it;
+outside the sandbox. macOS and Windows runs are not sandboxed. `--unsafe` removes all of this. Add it only when the user asks for it;
 never add it on your own to get past a failure.
 
 ## Workflow

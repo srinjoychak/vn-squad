@@ -1,4 +1,7 @@
 node_modules/
+
+# Job board database: holds prompts and summaries
+vnsq-mcp/data/
 .worktrees/
 *.lock
 .claude/settings.local.json
