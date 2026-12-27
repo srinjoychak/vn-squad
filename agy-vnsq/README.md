@@ -29,8 +29,7 @@ using native skills.
 ## Skills
 
 All skills are plain `SKILL.md` directories, auto-discovered by Antigravity CLI's native
-customization system (no packaging/zip step; Antigravity
-dropped) and invoked as slash commands.
+customization system (no packaging/zip step) and invoked as slash commands.
 
 | Skill | What it does |
 |---|---|

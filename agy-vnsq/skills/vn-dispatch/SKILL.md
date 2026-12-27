@@ -27,6 +27,9 @@ isolated context and git worktree.
 | `[codex]` | `codex-ask.js` | e.g. `--model gpt-5.4-mini` |
 | `[claude]` | `claude-ask.js` | e.g. `--model sonnet` |
 
+`[agy]` workers are sandboxed on Linux: work dir only, no network, no package installs. Give such
+work to another agent, or ask the user before using `agy-ask.js --unsafe`.
+
 **Finding these scripts:** check, in order, `agy-vnsq/scripts/` relative to the git repo root
 (working directly in this repo), `.gemini/scripts/` relative to the git repo root (workspace
 deploy), or `~/.gemini/scripts/` (global deploy). See `/vn-agy` for details.

@@ -18,7 +18,7 @@ Choose based on what you want, not what's "typically" done.
 
 | Annotation | Routes to | Model flag |
 |---|---|---|
-| `[agy]` | `agy-worker` subagent → Antigravity CLI | `--model flash\|pro` |
+| `[agy]` | `agy-worker` subagent → Antigravity CLI (sandboxed: no network or installs) | `--model flash\|pro` |
 | `[codex]` | `codex-worker` subagent → codex-plugin-cc | `--model gpt-5.4-mini\|gpt-5.3-codex-spark` |
 | `[claude]` | Native Claude Code subagent (Task tool) | Inherits session model — change with `/model opus\|sonnet\|haiku` first |
 | *(no annotation)* | Native Claude Code subagent | Same as above |
@@ -64,7 +64,8 @@ you explicitly set isolation.
 
 1. **List all tasks** with annotations
 2. **Spawn all annotated tasks in parallel** using the Agent tool — one Agent call per task
-3. **For `[agy]` tasks**: delegate to `agy-worker` subagent
+3. **For `[agy]` tasks**: delegate to `agy-worker` subagent. Send work that needs the network or
+   package installs to `[claude]` or `[codex]`; only the user may ask for `--unsafe`.
 4. **For `[codex]` tasks**: delegate to `codex-worker` subagent  
 5. **For `[claude]` or unannotated tasks**: spawn as a standard Task/Agent call
 6. **Wait for all to complete**, then **review and integrate**:

@@ -39,6 +39,9 @@ Routing is done via `[agent]` annotations in `vn-dispatch`.
 - `[claude]` — Claude CLI via `codex-vnsq/scripts/claude-ask.js`
 - `[agy]` — Antigravity CLI via `codex-vnsq/scripts/agy-ask.js`
 
+`[agy]` workers are sandboxed on Linux: work dir only, no network, no package installs. Give such
+work to another agent, or ask the user before using `agy-ask.js --unsafe`.
+
 ## Constraints
 
 - Work only within the current project

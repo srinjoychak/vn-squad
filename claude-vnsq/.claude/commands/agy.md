@@ -40,18 +40,22 @@ never add it on your own to get past a failure.
 
 ## Workflow
 
+**Find the adapter:** `scripts/agy-ask.js` in the git repo root, otherwise
+`~/.claude/scripts/agy-ask.js` (global install).
+
 **Announce:** "Delegating to Antigravity (`$MODEL`): $PROMPT"
 
 Run:
 ```bash
-node scripts/agy-ask.js "$PROMPT" --model "$MODEL"
+node <agy-ask.js path> "$PROMPT" --model "$MODEL"   # add --unsafe only if the user passed it
 ```
 
 Parse the JSON output:
 ```json
 {
   "summary": "...",
-  "model": "flash",
+  "model": "gemini-helium-medium",
+  "sandboxed": true,
   "exitCode": 0
 }
 ```
@@ -59,7 +63,8 @@ Parse the JSON output:
 Present `summary` to the user. The adapter does not report token usage.
 
 If `exitCode != 0`:
-- Report the error
+- Report the error, including `stderr`
+- A blocked or refused run says so; tell the user, and let them decide about `--unsafe`
 - Suggest: `agy --version` to verify CLI is installed
 - Suggest: run `agy` interactively once to complete OAuth login (no API-key auth is available)
 

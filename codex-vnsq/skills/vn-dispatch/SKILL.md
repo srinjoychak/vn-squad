@@ -23,6 +23,9 @@ Any agent can handle any task type. Routing is by explicit annotation.
 | `[claude]` | `codex-vnsq/scripts/claude-ask.js` | e.g. `--model sonnet` |
 | `[agy]` | `codex-vnsq/scripts/agy-ask.js` | `--model flash|pro` |
 
+`[agy]` workers are sandboxed on Linux: work dir only, no network, no package installs. Give such
+work to another agent, or ask the user before using `agy-ask.js --unsafe`.
+
 Each annotated task should run in its own isolated git worktree. Use `vn-worktrees` first or let
 the dispatcher create the worktrees for you.
 

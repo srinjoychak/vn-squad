@@ -16,12 +16,14 @@ Verify each adapter script can invoke its target CLI and return structured JSON.
 
 ### 1a. Regression checks: agy silent-failure modes
 
-`agy` reports `exitCode: 0` and plausible-looking output even when these fail — a passing exit
+`agy` can report `exitCode: 0` and plausible-looking output when these fail — a passing exit
 code alone does NOT confirm correctness. Verify explicitly:
 
 | Check | Command | Expected |
 |---|---|---|
-| Model actually switches | `node agy-vnsq/scripts/agy-ask.js "What model are you? Reply with just the model name." --model pro` vs `--model flash` | The two `summary` values differ (`Gemini 3.1 Pro` vs `Gemini 3.5 Flash`) — if identical, `--model` is silently no-op-ing again. |
+| Wrong model is rejected | `node agy-vnsq/scripts/agy-ask.js "hi" --model no-such-model` | Non-zero `exitCode`, error on stderr. |
+| Aliases resolve | `... --model pro` and `... --model flash` | `model` in the JSON is `gemini-helium-high` / `gemini-helium-medium`. |
+| Sandbox holds | `bash tests/live/sandbox-canary.sh` (calls the real CLI, uses quota) | Containment cases pass; the hooks case documents why such repos are refused. |
 | File lands in the real project dir | `node agy-vnsq/scripts/agy-ask.js "Create hello.js with console.log('hi')" --work-dir <scratch-dir>` then `ls <scratch-dir>/hello.js` | File exists at `<scratch-dir>/hello.js` — if missing, `agy` fell back to sandboxing writes into its own scratch dir again. |
 | Pre-existing file can be read and modified, not just created | Write a small file, ask agy to edit one value in it via `--work-dir`, then `cat` it back | Change applied correctly in place. |
 | Cleanup on interrupt | Start a long-running prompt in the background, `kill -TERM` it mid-run, then check `find /tmp -maxdepth 1 -iname "agy-auth-*"` | No leftover `agy-auth-*` directories (which would contain the OAuth token). |

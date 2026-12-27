@@ -98,7 +98,9 @@ Summarise:
 
 - **Dispatch**: `/agy <prompt>` skill or `node scripts/agy-ask.js "<prompt>"` directly.
 - **Best for**: Large-context analysis, documentation, research, planning alternatives.
-- **Output**: JSON `{ summary, model, exitCode }` — `/agy` skill presents `summary`.
+- **Output**: JSON `{ summary, model, sandboxed, exitCode }` — `/agy` skill presents `summary`.
+- **Sandbox** (Linux, default): work dir only, no network, no installs. Keep prompts to that scope;
+  never add `--unsafe` unless the user asked.
 - **Known**: OAuth-only auth — no API-key env var. Run `agy` once interactively to log in.
 
 ---

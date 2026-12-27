@@ -33,7 +33,7 @@ v1 is preserved on the `archive/vn-squad-v1` branch if you need it.
 
 ## Skills
 
-All skills live in `.claude/commands/` and are invoked as slash commands in Claude Code.
+All skills live in `claude-vnsq/.claude/commands/` and are invoked as slash commands in Claude Code.
 
 ### Custom Skills
 
@@ -41,7 +41,7 @@ All skills live in `.claude/commands/` and are invoked as slash commands in Clau
 |---|---|
 | `/argue <topic>` | Claude proposes a design in `DESIGN.md` → Codex challenges it → Claude refines → repeat until consensus (max 4 rounds) |
 | `/scaffold <task>` | Decompose a complex or repeatedly-failing task into tiered subtasks; gates each tier on success before the next dispatch |
-| `/agy <prompt> [--model flash\|pro]` | Research, analysis, or large-context tasks via Antigravity CLI |
+| `/agy <prompt> [--model flash\|pro] [--unsafe]` | Research, analysis, or large-context tasks via Antigravity CLI |
 
 ### From [skills.sh](https://skills.sh) — obra/superpowers
 
@@ -53,6 +53,7 @@ All skills live in `.claude/commands/` and are invoked as slash commands in Clau
 | `/finish` | Test-verified branch completion: merge locally, create PR, or discard |
 | `/verify` | Gate: run actual verification before claiming anything is complete |
 | `/review` | Dispatch a code-reviewer subagent with structured Critical/Important/Minor feedback |
+| `/vn-status` | Show the dispatch job board (needs the optional `vnsq-mcp/` server) |
 
 ### From codex-plugin-cc (OpenAI)
 
@@ -166,7 +167,7 @@ Three agents work simultaneously. Each commits its own changes independently.
 
 ```
 You: /agy --model flash "summarize the last 50 git commits"
-# fast + cheap for simple summarization
+# everyday model, uses less of the shared quota
 
 You: /agy --model pro "analyze the security implications of the auth middleware"
 # more capable model for security analysis
@@ -234,10 +235,23 @@ Change the Claude Code session model before dispatching:
 | Codex | `--model` | `gpt-5.4-mini`, `gpt-5.3-codex-spark`, others | provider default |
 | Claude subagents | `/model` (CC command) | `opus`, `sonnet`, `haiku` | session model |
 
-> `agy` itself doesn't validate `--model` — an unrecognized value silently falls back to its
-> default with no error. `agy-ask.js` maps `flash`/`pro` to `agy`'s exact accepted model names
-> internally, so use those two aliases as documented; see `agy-vnsq/README.md` for details if you
-> need to pass a raw model name directly.
+`flash` runs `gemini-helium-medium` and `pro` runs `gemini-helium-high`. Any other value is passed to
+`agy` unchanged, and `agy` rejects IDs that `agy models` does not list.
+
+### Antigravity sandbox
+
+On Linux (including WSL2) every `agy` run is sandboxed unless you pass `--unsafe`:
+
+| Sandboxed (default) | `--unsafe` |
+|---|---|
+| Reads and writes the work dir | Anything your account can reach |
+| Shell commands have no network | Network allowed |
+| Cannot install packages or commit from a linked worktree | No limits |
+| Refuses repos that ship agy hooks, MCP servers, plugins or agents | Runs them |
+
+A blocked action fails the whole run with a message saying so. Agents never add `--unsafe` on their
+own. The sandbox covers what `agy` can do on your machine; whatever it reads is still sent to Google
+as part of the model request. macOS and Windows runs are **not** sandboxed, and the adapter warns.
 
 ---
 
@@ -293,7 +307,7 @@ This copies all skills to `~/.claude/commands/`, agents to `~/.claude/agents/`, 
 
 ```bash
 node ~/.claude/scripts/agy-ask.js "what is 2+2"
-ls ~/.claude/commands/   # all 9 skills present
+ls ~/.claude/commands/   # all 10 skills present
 ls ~/.claude/agents/     # 3 agents present
 ```
 
@@ -350,27 +364,18 @@ node ~/.claude/scripts/agy-ask.js "what is 2+2" --model pro
 
 ```
 vn-squad/
-├── .claude/
-│   ├── agents/                 ← Native Claude Code sub-agent definitions
-│   │   ├── agy-worker.md       ← Antigravity CLI wrapper (isolation: worktree, model: haiku)
-│   │   ├── codex-worker.md     ← Codex wrapper (isolation: worktree, model: haiku)
-│   │   └── vn-reviewer.md      ← Read-only code reviewer (model: sonnet, memory: project)
-│   └── commands/               ← Slash command skills
-│       ├── argue.md            ← /argue    (Claude↔Codex design debate)
-│       ├── scaffold.md         ← /scaffold (curriculum task decomposition)
-│       ├── agy.md              ← /agy      (direct Antigravity CLI call)
-│       ├── dispatch.md         ← /dispatch (agent routing with annotations)
-│       ├── plan.md             ← /plan    (skills.sh)
-│       ├── worktrees.md        ← /worktrees (skills.sh)
-│       ├── finish.md           ← /finish  (skills.sh)
-│       ├── verify.md           ← /verify  (skills.sh)
-│       └── review.md           ← /review  (skills.sh)
-├── scripts/
-│   ├── agy-ask.js              ← Antigravity CLI adapter (used by agy-worker)
-│   └── deploy-vn-squad.sh      ← Global/project deploy script
-├── CLAUDE.md                   ← Tech Lead instructions (project-level)
-├── AGENTS.md                   ← Subagent prompt standard
-├── agents.json                 ← Agent capabilities + sub-agent map
+├── claude-vnsq/                ← Claude Code package (primary)
+│   ├── .claude/agents/         ← agy-worker, codex-worker, vn-reviewer
+│   ├── .claude/commands/       ← slash command skills
+│   ├── scripts/deploy-vn-squad.sh
+│   ├── CLAUDE.md               ← Tech Lead instructions
+│   ├── AGENTS.md               ← Subagent prompt standard
+│   └── agents.json             ← Agent capabilities
+├── codex-vnsq/                 ← Codex package
+├── agy-vnsq/                   ← Antigravity package
+├── scripts/                    ← agy-ask.js and other adapters, deploy wrapper
+├── vnsq-mcp/                   ← optional MCP job board
+└── tests/                      ← `node --test tests/*.test.mjs`; tests/live/ calls the real CLI
 ```
 
 ---
@@ -378,7 +383,7 @@ vn-squad/
 ## System Compatibility
 
 - **Developed on**: WSL2 (Ubuntu 22.04+)
-- **macOS**: Should work; Antigravity adapter uses standard Node.js APIs
+- **macOS**: Untested; the Antigravity adapter runs without its sandbox there
 - **Windows (Native)**: Untested — use WSL2
 
 ---

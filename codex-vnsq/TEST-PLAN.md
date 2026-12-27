@@ -16,9 +16,8 @@ Verify each adapter script can invoke its target CLI and return structured JSON.
 
 ### 1a. Regression checks: agy silent-failure modes
 
-`agy` returns `exitCode: 0` even when `--model` is silently ignored or file writes land in the
-wrong place — see `agy-vnsq/TEST-PLAN.md` section 1a for the exact commands to verify `--model
-pro` actually switches models and files land in the real `--work-dir`, not agy's internal scratch
+`agy` can return `exitCode: 0` even when file writes land in the
+wrong place — see `agy-vnsq/TEST-PLAN.md` section 1a for the exact commands to verify model selection, the sandbox, and that files land in the real `--work-dir`, not agy's internal scratch
 directory.
 
 ---
