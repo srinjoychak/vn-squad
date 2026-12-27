@@ -1,10 +1,13 @@
 node_modules/
+
+# Job board database: holds prompts and summaries
+vnsq-mcp/data/
 .worktrees/
 *.lock
 .claude/settings.local.json
 
-# Ephemeral Gemini auth dirs created by gemini-ask.js
-/tmp/gemini-auth-*
+# Ephemeral Antigravity auth dirs created by agy-ask.js
+/tmp/agy-auth-*
 
 # Uninstall docs (local reference only)
 uninstall-v3.md
